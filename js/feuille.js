@@ -402,6 +402,17 @@ function reporterAchats(ch, f) {
       }
     }
   });
+  /* Équipement divers */
+  (ch.inventaire || []).forEach((it, k) => {
+    if (it.type !== 'equipement') return;
+    pose('eqp', 'eqp:' + it.nom + ':' + k, {
+      nom: it.nom, notes: String(it.notes || it.categorie || '').replace(/\s+/g, ' ').slice(0, 90)
+    });
+  });
+
+  /* Matériel du Net : la console, ses ports et ses programmes (page 5) */
+  reporterNet(ch, f, pose);
+
   /* Avantages et défauts */
   (ch.traits || []).forEach((t, k) => {
     const blk = t.type === 'defaut' ? 'df' : 'av';
@@ -409,6 +420,56 @@ function reporterAchats(ch, f) {
       { nom: t.nom, effet: t.note || '', pa: (t.cout > 0 ? '+' : '') + t.cout });
   });
   return n;
+}
+
+/** Remplit le complément netrunner à partir de ce qui a été acheté */
+function reporterNet(ch, f, pose) {
+  const inv = ch.inventaire || [];
+  const cons = inv.find(x => x.type === 'console');
+  if (!cons) return;
+  const g = grpObj(f, 'net');
+  const vide = k => !String(g[k] || '').trim();
+  const cap = Number(cons.port_sortie || cons.port_connexion || 0) || 0;
+  if (vide('nom')) g.nom = cons.nom;
+  if (vide('type')) g.type = 'Cyberconsole';
+  if (vide('prix')) g.prix = eb(cons.prix);
+  if (vide('vit') && cons.vitesse !== undefined && cons.vitesse !== null) g.vit = String(cons.vitesse);
+  if (vide('mem') && cons.memoire) g.mem = String(cons.memoire);
+  if (vide('mur') && cons.mur !== undefined && cons.mur !== null) g.mur = String(cons.mur);
+  if (vide('ports')) g.ports = cap ? String(cap) : String(cons.ports || '');
+
+  let pris = 0;
+  inv.forEach((o, k) => {
+    if (o.type !== 'option_net') return;
+    pris += Number(o.port) || 0;
+    pose('nport', 'nport:' + o.nom + ':' + k, {
+      option: o.nom, type: o.categorie || '',
+      port: o.port === null || o.port === undefined ? '' : String(o.port),
+      effet: String(o.notes || '').replace(/\s+/g, ' ').slice(0, 56), prix: eb(o.prix)
+    });
+  });
+  if (vide('ptot')) g.ptot = String(pris);
+  if (vide('pdispo') && cap) g.pdispo = String(Math.max(0, cap - pris));
+
+  let um = 0;
+  inv.forEach((p, k) => {
+    if (p.type !== 'programme') return;
+    um += Number(p.um) || 0;
+    const d = String(p.desc || p.fonction || '');
+    const mo = /Options?\s*:\s*([^.]*)\./i.exec(d);
+    const mi = /Ic[ôo]ne\s*:\s*([^.]*)\./i.exec(d);
+    pose('nprog', 'nprog:' + p.nom + ':' + k, {
+      nom: p.nom, classe: p.classe || '',
+      for: p.force === null || p.force === undefined ? '' : String(p.force),
+      um: String(p.um || ''),
+      opt: mo ? mo[1].trim().slice(0, 22) : '',
+      icone: mi ? mi[1].trim().slice(0, 18) : '',
+      prix: eb(p.prix)
+    });
+  });
+  if (vide('um')) g.um = String(um);
+  const mem = Number(cons.memoire) || 0;
+  if (vide('mlibre') && mem) g.mlibre = String(Math.max(0, mem - um));
 }
 
 /** Le calibre tel qu'il est écrit sur la feuille, ou null */
