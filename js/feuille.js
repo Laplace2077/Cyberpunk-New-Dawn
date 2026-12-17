@@ -7,33 +7,24 @@
 
 /* Correspondance entre le nom des compétences sur la feuille et celui du codex */
 const FEUILLE_ALIAS = {
-  'Armes Lourdes': ['ARMES LOURDE'],
-  'Tir à l’arc / Arbalète': ["TIR A L'ARC / ARBALETE"],
-  'Conduite Engin Lourd': ["CONDUITE D'ENGINS LOURDS"],
-  'Conduite Automobile': ['CONDUIRE AUTOMOBILE'],
-  'Conduite Moto': ['CONDUIRE MOTO'],
-  'Education (culture générale)': ['EDUCATION'],
-  'Pister': ['SUIVRE / PISTER'],
-  'Crochetage': ['CROCHETER'],
-  'Photos et Films': ['PHOTOS & FILMS'],
-  'Utilisation Caisson Cryo': ['UTILISER CAISSON CRYO'],
-  'Resister torture': ['RESISTER TORTURE / DROGUE'],
+  'Armes lourdes': ['ARMES LOURDE'],
   'Baratin et persuasion': ['BARATIN & PERSUASION'],
-  'Aérotech': ['AV-TECH'],
-  'Lutte': ['BAGARRE'],
-  'Piloter Avion': ['PILOTER'],
-  'Langue 1': ['LANGUES ETRANGÈRES']
+  'Conduite automobile': ['CONDUIRE AUTOMOBILE'],
+  'Conduite moto': ['CONDUIRE MOTO'],
+  'Conduite engins lourds': ["CONDUITE D'ENGINS LOURDS"],
+  'Connaissance des syst.': ['CONNAISSANCE DES SYSTÈMES'],
+  'Contrefaçon': ['CONTREFACONS'],
+  'Crochetage': ['CROCHETER'],
+  'Éducation générale': ['EDUCATION'],
+  'Langue 1': ['LANGUES ETRANGÈRES'],
+  'Photos et films': ['PHOTOS & FILMS'],
+  'Tir à l’arc / arbalète': ["TIR A L'ARC / ARBALETE"],
+  'Utilisation caisson cryo': ['UTILISER CAISSON CRYO']
 };
 const alias = nom => [nom].concat(FEUILLE_ALIAS[nom] || []).map(noAcc);
 
-/* Les dix cases de cybernétique de la page 4 et la catégorie de la boutique qui s'y range */
-const FICHE_CYB = {
-  acc: 'Accessoires de mode', bio: 'Biomatériel', btq: 'Biotech Euro', sex: 'Chirurgie sexuelle',
-  imp: 'Implants cybernétiques', neu: 'Neuromatériel', puc: 'Puces', sen: 'Senseurs',
-  tra: 'Transplants', aud: 'Cyberaudio'
-};
-/* Les catégories sans case dédiée sont versées aux implants */
-const FICHE_REPLI = { 'Cyberarmes': 'imp', 'Déclencheurs': 'imp', 'Exosquelettes et endosquelettes': 'imp' };
+/* La page 4 range toute la cybernétique interne dans un seul tableau,
+   avec le nom de la catégorie en première colonne. */
 const FICHE_ZONES = ['tete', 'torse', 'brasD', 'brasG', 'jambeD', 'jambeG'];
 
 /* ---------- Modèle ---------- */
@@ -46,8 +37,10 @@ function ensureF(ch) {
   d('yeux', ''); d('signe', ''); d('ne', ''); d('langues', ''); d('style', ''); d('style2', '');
   d('eurodollars', ''); d('histoire', ''); d('confdesc', ''); d('ressdesc', '');
   d('pa', {}); d('mun', {}); d('specs', {}); d('t', {}); d('g', {}); d('autoFait', []);
+  d('chk', {}); d('cnt', {}); d('neticone', '');
   if (!ch.xp) ch.xp = {};
   migrerFeuille(ch, f);
+  migrerFeuille3(ch, f);
   reparerPA(ch, f);
   return f;
 }
@@ -98,6 +91,36 @@ function migrerFeuille(ch, f) {
   ['ev', 'amis', 'ennemis', 'rep', 'casier', 'permis', 'contacts', 'blessures', 'armures', 'armes',
     'ident', 'confrerie', 'ressources', 'membres', 'cyber'].forEach(k => delete f[k]);
   f.v2 = 1;
+}
+
+/** Reprise des feuilles enregistrées avant la refonte de la feuille :
+    les dix tableaux de cybernétique n'en font plus qu'un, et le calibre
+    7.72 était une coquille pour 7.62. */
+const FICHE_CYB_V2 = {
+  acc: 'Accessoires de mode', bio: 'Biomatériel', btq: 'Biotech Euro',
+  sex: 'Chirurgie sexuelle', imp: 'Implants cybernétiques',
+  neu: 'Neuromatériel', puc: 'Puces', sen: 'Senseurs',
+  tra: 'Transplants', aud: 'Cyberaudio'
+};
+function migrerFeuille3(ch, f) {
+  if (f.v3) return;
+  const t = f.t, cybi = t.cybi || (t.cybi = {});
+  let n = Object.keys(cybi).length;
+  Object.keys(FICHE_CYB_V2).forEach(blk => {
+    const src = t[blk];
+    if (!src) return;
+    Object.keys(src).forEach(i => {
+      const r = src[i];
+      if (!r || !Object.keys(r).some(k => String(r[k] || '').trim())) return;
+      cybi[n++] = { cat: FICHE_CYB_V2[blk], nom: r.nom || '', effet: r.effet || '' };
+    });
+    delete t[blk];
+  });
+  if (f.mun && f.mun['7.72'] !== undefined) {
+    if (!String(f.mun['7.62'] || '').trim()) f.mun['7.62'] = f.mun['7.72'];
+    delete f.mun['7.72'];
+  }
+  f.v3 = 1;
 }
 
 /** Les premières versions collaient bout à bout les nombres d'une armure à deux valeurs
@@ -159,7 +182,7 @@ SOUS.feuille = function () {
       "Ta feuille, en fond, telle que tu l'as dessinée : les champs sont posés sur tes cases. "
       + "Tout se sauvegarde au fil de la frappe. Les cases calculées (seuils, modificateur, PC) se remplissent seules. "
       + "Dans les compétences, la 1re colonne est le niveau, la 2e l'expérience accumulée. "
-      + "L'impression sort les quatre pages à l'identique.")));
+      + "L'impression sort les cinq pages à l'identique, le complément netrunner compris.")));
 
   DB.fiche_layout.pages.forEach(pg => wrap.appendChild(pageFiche(ch, f, pg)));
   setTimeout(() => majFiche(ch, f), 0);   // les cases grises, une fois la page en place
@@ -215,6 +238,30 @@ function champ(ch, f, fd) {
     case 'calc': {
       return h('span.ff.calc.ctr' + (fd.s ? '.' + fd.s : ''), { dataset: { calc: a } });
     }
+    case 'chk': {
+      const cle = a + ':' + b;
+      const el = h('span.pvb' + (f.chk[cle] ? '.on' : ''), {
+        onclick: () => {
+          if (f.chk[cle]) delete f.chk[cle]; else f.chk[cle] = 1;
+          el.classList.toggle('on', !!f.chk[cle]);
+          touch(ch);
+        }
+      });
+      return el;
+    }
+    case 'cnt': {
+      const n = parseInt(b);
+      const el = h('span.pvb' + ((f.cnt[a] || 0) > n ? '.on' : ''), {
+        dataset: { cnt: a, i: String(n) },
+        onclick: () => {
+          f.cnt[a] = (f.cnt[a] > n) ? n : n + 1;
+          touch(ch);
+          $$('[data-cnt="' + a + '"]').forEach(x =>
+            x.classList.toggle('on', f.cnt[a] > parseInt(x.dataset.i)));
+        }
+      });
+      return el;
+    }
     case 'pv': {
       const n = parseInt(a);
       const el = h('span.pvb' + ((f.degats || 0) > n ? '.on' : ''), {
@@ -242,7 +289,9 @@ function champ(ch, f, fd) {
 function majFiche(ch, f) {
   const dv = RULES.derived(ch);
   const v = { frac: dv.seuilFracture, amp: dv.seuilAmputation, mc: (dv.mc >= 0 ? '+' : '') + dv.mc,
-    pc: RULES.skillSpent(ch) + ' / ' + RULES.skillPoints(ch) };
+    pc: RULES.skillSpent(ch) + ' / ' + RULES.skillPoints(ch),
+    course: dv.course + ' m', saut: dv.saut + ' m', porte: dv.porte + ' kg',
+    deplace: dv.deplace + ' kg', sauvegarde: dv.sauvegarde, chance: dv.chance };
   $$('.calc').forEach(el => { el.textContent = v[el.dataset.calc] !== undefined ? v[el.dataset.calc] : ''; });
 }
 
@@ -318,12 +367,13 @@ function reporterAchats(ch, f) {
     Object.assign(rowObj(f, blk, i), vals);
   };
 
-  /* Cybernétique par catégorie */
+  /* Cybernétique : un seul tableau, la catégorie en première colonne */
   RULES.cyberFlat(ch).forEach((c, k) => {
-    const sec = FICHE_REPLI[c.categorie]
-      || Object.keys(FICHE_CYB).find(s => FICHE_CYB[s] === c.categorie);
-    if (!sec) return;
-    pose(sec, 'cyb:' + c.nom + ':' + k, { nom: c.nom, effet: (c.effets || c.desc || '').slice(0, 70) });
+    pose('cybi', 'cyb:' + c.nom + ':' + k, {
+      cat: c.categorie || '', nom: c.nom,
+      effet: (c.effets || c.desc || '').slice(0, 70),
+      qual: c.qualite || ''
+    });
   });
   /* Armures et armes */
   (ch.inventaire || []).forEach((it, k) => {
@@ -363,10 +413,9 @@ function reporterAchats(ch, f) {
 
 /** Le calibre tel qu'il est écrit sur la feuille, ou null */
 const FICHE_CAL = ['.38', '.41', '.44', '.45', '.357', '5 mm', '6 mm', '9 mm', '10 mm',
-  '11 mm', '12 mm', '14 mm', '15 mm', '5.56', '.177', '25 mm', '7.72', '20 mm'];
+  '11 mm', '12 mm', '14 mm', '15 mm', '5.56', '.177', '25 mm', '7.62', '20 mm'];
 const norCal = c => noAcc(String(c || '')).replace(/\s+/g, '').replace(/^cal\./, '.').replace(/^(\d+)ga$/, '.$1');
 function calibreFeuille(cal) {
   const n = norCal(cal);
-  if (n === '7.62') return '7.72';
   return FICHE_CAL.find(c => norCal(c) === n) || null;
 }

@@ -12,6 +12,7 @@
   --fiche2:url("../assets/fiche2.png");
   --fiche3:url("../assets/fiche3.png");
   --fiche4:url("../assets/fiche4.png");
+  --fiche5:url("../assets/fiche5.png");
 }
 /* ============================================================
    CYBERPUNK : NEW DAWN — maquette du livre
@@ -933,17 +934,19 @@ label.fl > span.lb{display:block;margin-bottom:3px;font:700 12px/1.1 var(--f-tab
 .fpage[data-p="2"]{background-image:var(--fiche2)}
 .fpage[data-p="3"]{background-image:var(--fiche3)}
 .fpage[data-p="4"]{background-image:var(--fiche4)}
+.fpage[data-p="5"]{background-image:var(--fiche5)}
 
 /* Champs posés sur les cases (sélecteurs assez précis pour battre le style global des inputs) */
 input.ff,textarea.ff,span.ff{
   position:absolute;box-sizing:border-box;margin:0;padding:0 .35cqw;
   border:0;background:transparent;border-radius:0;min-height:0;
-  font:500 1.15cqw/1 var(--f-body);color:#000;
+  font:500 1.15cqw/normal var(--f-body);color:#000;
   letter-spacing:0;overflow:hidden;
 }
 .ff.ctr{text-align:center}
 input.ff.s,textarea.ff.s{font-size:.95cqw}
 input.ff.xl,span.ff.xl{font:700 2.3cqw/1 var(--f-tab)}
+input.ff.m,span.ff.m{font:700 1.45cqw/1 var(--f-tab)}
 span.ff.calc.m{font:700 1.25cqw/1 var(--f-tab)}
 input.ff:focus,textarea.ff:focus{outline:0;background:rgba(255,230,0,.35);box-shadow:inset 0 0 0 .1cqw rgba(0,0,0,.35)}
 .ff::placeholder{color:transparent}
@@ -955,9 +958,12 @@ span.ff.calc{
   display:flex;align-items:center;justify-content:center;
   font:700 2.3cqw/1 var(--f-tab);color:#000;pointer-events:none;
 }
-/* Cases de dégâts */
-span.pvb{position:absolute;cursor:pointer;background:transparent;border-radius:0}
-span.pvb:hover{background:rgba(255,230,0,.5)}
+/* Cases à cocher : le noir reste à l'intérieur du carré imprimé */
+span.pvb{
+  position:absolute;cursor:pointer;background:transparent;border-radius:0;
+  box-sizing:border-box;padding:.14cqw;background-clip:content-box;
+}
+span.pvb:hover{background:rgba(255,230,0,.55)}
 span.pvb.on{background:#000}
 span.pvb.on:hover{background:#333}
 
@@ -965,7 +971,7 @@ span.pvb.on:hover{background:#333}
   .feuille-wrap{margin:0 -10px}
 }
 
-/* --- Impression : les quatre pages, à l'identique --- */
+/* --- Impression : les cinq pages, à l'identique --- */
 @media print{
   @page{size:A4 portrait;margin:0}
   html,body{background:#fff}
